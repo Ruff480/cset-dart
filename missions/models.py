@@ -282,6 +282,12 @@ class TestDetail(models.Model):
         default='NEW',
     )
 
+    attribution = models.CharField(
+        blank=True,
+        max_length=100,
+        verbose_name='CSET Member Attribution Field',
+    )
+
     enclave = models.CharField(
         blank=True,
         max_length=100,
