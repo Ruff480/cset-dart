@@ -392,6 +392,13 @@ def generate_report_or_attachments(mission_id, zip_attachments=False):
             row_number -= 1
 
         #
+        # Attribution
+        #
+        row_number += 1
+        cell = get_cleared_paragraph(table.cell(row_number, 1))
+        cell.text = standardize_report_output_field(t.attribution)
+
+        #
         # Mitigations
         #
         row_number += 1
