@@ -357,7 +357,7 @@ class TestDetail(models.Model):
         verbose_name="Include Test Description in report?",
     )
 
-    source_hosts = models.ManyToManyField(
+    sources = models.ManyToManyField(
         'Host',
         related_name='source_set',
     )
@@ -367,7 +367,7 @@ class TestDetail(models.Model):
         verbose_name="Include Attack Sources in report?",
     )
 
-    target_hosts = models.ManyToManyField(
+    targets = models.ManyToManyField(
         'Host',
         related_name='target_set',
     )
@@ -477,7 +477,7 @@ class TestDetail(models.Model):
         verbose_name="Include Findings in report?",
     )
 
-    mitigation = models.TextField(
+    mitigations = models.TextField(
         blank=True,
         verbose_name="Mitigation",
         help_text="Example: Configure xyz, implement xyz, etc."
