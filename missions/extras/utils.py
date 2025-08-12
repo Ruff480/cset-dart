@@ -386,7 +386,140 @@ def generate_report_or_attachments(mission_id, zip_attachments=False):
         row_number += 1
         cell = get_cleared_paragraph(table.cell(row_number, 1))
         cell.text = standardize_report_output_field(t.outcomes)
+ #
+        # Supporting Data
+        #
+        row_number += 1
+        supporting_data_cell = None
+        supporting_data_row = None
+        if mission.supporting_data_include_flag:
+            supporting_data_cell = get_cleared_paragraph(table.cell(row_number, 1))
+            supporting_data_row = table.rows[row_number]
+        else:
+            logger.debug('Removing Supporting Data Row')
+            remove_row(table, table.rows[row_number])
+            row_number -= 1
 
+        #
+        # Notes - Used for post report generation notes / customer use
+        #
+        row_number += 1
+        if False: #TODO: add mission-level toggle
+            logger.debug('Removing Customer Notes Row')
+            remove_row(table, table.rows[row_number])
+            row_number -= 1
+
+        # Attachments section
+
+        supporting_data_cell_items = []
+
+        if mission.supporting_data_include_flag:
+            my_data = TestSortingHelper.get_ordered_supporting_data(
+                test_detail_id=t.id,
+                reportable_supporting_data_only=True)
+
+            if len(my_data) > 0:
+
+                is_first_screenshot = True
+
+                for d in my_data:
+                    allowed_image_types = [
+                        'gif',
+                        'tiff',
+                        'jpeg',
+                        'bmp',
+                        'png',
+                    ]
+                    try:
+                        file_path = os.path.join(settings.MEDIA_ROOT, d.filename())
+                        logger.debug('>> Beginning processing of {} at {}.'
+                                     .format(
+                                        d.filename(),
+                                        file_path,
+                                        ))
+
+                        if imghdr.what(file_path) not in allowed_image_types:
+                            raise UnrecognizedImageError('File type is not in the allowed image types. '
+                                                         'Handling as non-image.')
+
+                        if is_first_screenshot:
+                            document.add_heading('Screenshots / Diagrams', level=3)
+                            logger.debug('This is the first screenshot of this test case.')
+                            is_first_screenshot = False
+
+                        image_table = copy_table(document, data_table)
+                        logger.debug('Creating a new image table.')
+                        document.add_paragraph()
+
+                        # Classification Marking - Top
+                        cell = image_table.cell(0, 0)
+                        get_cleared_paragraph(cell).text = system_classification_verbose
+
+                        # Classification Marking - Bottom
+                        cell = image_table.cell(2, 0)
+                        get_cleared_paragraph(cell).text = system_classification_verbose
+
+                        content_cell = image_table.cell(1, 0)
+
+                        get_cleared_paragraph(content_cell).add_run().add_picture(d.test_file, width=Inches(5))
+                        content_cell.paragraphs[0].add_run("\r" + d.caption)
+
+                    except UnrecognizedImageError as e:
+                        logger.debug('>> Attachment {attachment_name} not recognized as an image; adding as file.'
+                                     .format(attachment_name=d.filename()))
+                        supporting_data_cell_items.append('- {filename}: {caption}'.format(
+                            filename=d.filename(),
+                            caption=d.caption,
+                        ))
+
+                        if zip_attachments:
+                            add_to_data_dir(mission_data_dir, test_case_number, d)
+                    except (InvalidImageStreamError,
+                            UnexpectedEndOfFileError) as e:
+                        logger.warning('>> Attempting to add {file_name} to the report output resulted in an error: '
+                                       '\n{trace}'.format(file_name=d.filename, trace=traceback.format_exc(10)))
+                    except OSError as e:
+                        logger.warning('>> Attempting to add {file_name} to the report output resulted in an error: '
+                                       '\n{trace}'.format(file_name=d.filename, trace=traceback.format_exc(10)))
+                        try:
+                            if not d.test_file.closed:
+                                d.test_file.close()
+                        except IOError as e:
+                            logger.warning('>> Attempting to close {file_name} resulted in an error: '
+                                           '\n{trace}'.format(file_name=d.filename, trace=traceback.format_exc(10)))
+                            pass
+
+                if len(supporting_data_cell_items) > 0:
+                    logger.debug('There are {} data cell items for TC {}.'.format(
+                        len(supporting_data_cell_items),
+                        t.id)
+                    )
+                    supporting_data_cell.text = '\n'.join(supporting_data_cell_items)
+
+        if len(supporting_data_cell_items) == 0:
+            logger.debug('There are no supporting_data_cell_items; removing the supporting data row.')
+            remove_row(table, supporting_data_row)
+
+    # Conclusion H1 and text
+    document.add_heading('Conclusion', level=1)
+    portion_mark_and_insert(mission.conclusion, document)
+
+    data_table.cell(0, 0).text = ""
+    get_cleared_paragraph(data_table.cell(1, 0)).text = "This table is used during report generation and can be deleted in the final report output."
+    data_table.cell(2, 0).text = ""
+
+    # Replace document slugs
+    replace_document_slugs(document)
+    name = mission.mission_name
+    if zip_attachments:
+        zip_file = shutil.make_archive(mission_data_dir, 'zip', mission_data_dir)
+        with open(mission_data_dir + '.zip', 'rb') as f:
+            return io.BytesIO(f.read()), name
+
+    else:
+        stream = BytesIO()
+        document.save(stream)
+        return stream, name
 """
         #
         # Attack Phase / Type
@@ -566,138 +699,5 @@ def generate_report_or_attachments(mission_id, zip_attachments=False):
             logger.debug('Removing Details Row')
             remove_row(table, table.rows[row_number])
             row_number -= 1
-"""
-        #
-        # Supporting Data
-        #
-        row_number += 1
-        supporting_data_cell = None
-        supporting_data_row = None
-        if mission.supporting_data_include_flag:
-            supporting_data_cell = get_cleared_paragraph(table.cell(row_number, 1))
-            supporting_data_row = table.rows[row_number]
-        else:
-            logger.debug('Removing Supporting Data Row')
-            remove_row(table, table.rows[row_number])
-            row_number -= 1
-
-        #
-        # Notes - Used for post report generation notes / customer use
-        #
-        row_number += 1
-        if False: #TODO: add mission-level toggle
-            logger.debug('Removing Customer Notes Row')
-            remove_row(table, table.rows[row_number])
-            row_number -= 1
-
-        # Attachments section
-
-        supporting_data_cell_items = []
-
-        if mission.supporting_data_include_flag:
-            my_data = TestSortingHelper.get_ordered_supporting_data(
-                test_detail_id=t.id,
-                reportable_supporting_data_only=True)
-
-            if len(my_data) > 0:
-
-                is_first_screenshot = True
-
-                for d in my_data:
-                    allowed_image_types = [
-                        'gif',
-                        'tiff',
-                        'jpeg',
-                        'bmp',
-                        'png',
-                    ]
-                    try:
-                        file_path = os.path.join(settings.MEDIA_ROOT, d.filename())
-                        logger.debug('>> Beginning processing of {} at {}.'
-                                     .format(
-                                        d.filename(),
-                                        file_path,
-                                        ))
-
-                        if imghdr.what(file_path) not in allowed_image_types:
-                            raise UnrecognizedImageError('File type is not in the allowed image types. '
-                                                         'Handling as non-image.')
-
-                        if is_first_screenshot:
-                            document.add_heading('Screenshots / Diagrams', level=3)
-                            logger.debug('This is the first screenshot of this test case.')
-                            is_first_screenshot = False
-
-                        image_table = copy_table(document, data_table)
-                        logger.debug('Creating a new image table.')
-                        document.add_paragraph()
-
-                        # Classification Marking - Top
-                        cell = image_table.cell(0, 0)
-                        get_cleared_paragraph(cell).text = system_classification_verbose
-
-                        # Classification Marking - Bottom
-                        cell = image_table.cell(2, 0)
-                        get_cleared_paragraph(cell).text = system_classification_verbose
-
-                        content_cell = image_table.cell(1, 0)
-
-                        get_cleared_paragraph(content_cell).add_run().add_picture(d.test_file, width=Inches(5))
-                        content_cell.paragraphs[0].add_run("\r" + d.caption)
-
-                    except UnrecognizedImageError as e:
-                        logger.debug('>> Attachment {attachment_name} not recognized as an image; adding as file.'
-                                     .format(attachment_name=d.filename()))
-                        supporting_data_cell_items.append('- {filename}: {caption}'.format(
-                            filename=d.filename(),
-                            caption=d.caption,
-                        ))
-
-                        if zip_attachments:
-                            add_to_data_dir(mission_data_dir, test_case_number, d)
-                    except (InvalidImageStreamError,
-                            UnexpectedEndOfFileError) as e:
-                        logger.warning('>> Attempting to add {file_name} to the report output resulted in an error: '
-                                       '\n{trace}'.format(file_name=d.filename, trace=traceback.format_exc(10)))
-                    except OSError as e:
-                        logger.warning('>> Attempting to add {file_name} to the report output resulted in an error: '
-                                       '\n{trace}'.format(file_name=d.filename, trace=traceback.format_exc(10)))
-                        try:
-                            if not d.test_file.closed:
-                                d.test_file.close()
-                        except IOError as e:
-                            logger.warning('>> Attempting to close {file_name} resulted in an error: '
-                                           '\n{trace}'.format(file_name=d.filename, trace=traceback.format_exc(10)))
-                            pass
-
-                if len(supporting_data_cell_items) > 0:
-                    logger.debug('There are {} data cell items for TC {}.'.format(
-                        len(supporting_data_cell_items),
-                        t.id)
-                    )
-                    supporting_data_cell.text = '\n'.join(supporting_data_cell_items)
-
-        if len(supporting_data_cell_items) == 0:
-            logger.debug('There are no supporting_data_cell_items; removing the supporting data row.')
-            remove_row(table, supporting_data_row)
-
-    # Conclusion H1 and text
-    document.add_heading('Conclusion', level=1)
-    portion_mark_and_insert(mission.conclusion, document)
-
-    data_table.cell(0, 0).text = ""
-    get_cleared_paragraph(data_table.cell(1, 0)).text = "This table is used during report generation and can be deleted in the final report output."
-    data_table.cell(2, 0).text = ""
-
-    # Replace document slugs
-    replace_document_slugs(document)
-    name = mission.mission_name
-    if zip_attachments:
-        zip_file = shutil.make_archive(mission_data_dir, 'zip', mission_data_dir)
-        with open(mission_data_dir + '.zip', 'rb') as f:
-            return io.BytesIO(f.read()), name
-
-    else:
-        stream = BytesIO()
-        document.save(stream)
-        return stream, name
+        """
+       
