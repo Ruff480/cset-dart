@@ -285,7 +285,7 @@ class TestDetail(models.Model):
     attribution = models.CharField(
         blank=True,
         max_length=100,
-        verbose_name='CSET Member Attribution Field',
+        verbose_name='CSET Member Attribution',
     )
 
     enclave = models.CharField(
@@ -346,7 +346,7 @@ class TestDetail(models.Model):
         verbose_name="Include Assumptions in report?",
     )
 
-    test_description = models.TextField(
+    description = models.TextField(
         blank=True,
         verbose_name="Description",
         help_text="Describe test case to be performed, what is the objective of this test case (Is it to deny, disrupt, penetrate, modify etc.)"
@@ -411,12 +411,24 @@ class TestDetail(models.Model):
         verbose_name="Include Command Syntax in report?",
     )
 
-    test_result_observation = models.TextField(
+    details = models.TextField(
         blank=True,
-        verbose_name="Test Result Details",
+        verbose_name="Details",
         help_text="Example: An average of 8756 SYN-ACK/sec were received at the attack laptop over the 30 second attack "
                   "period. Plots of traffic flows showed degradation of all flow performance during time 5s – 40s "
                   "after which they recovered."
+    )
+
+    assumptions = models.TextField(
+        blank=True,
+        verbose_name="Assumptions",
+        help_text="Example: CSET had network adjaceny to the Configuration Laptop."
+    )
+
+    outcomes = models.TextField(
+        blank=True,
+        verbose_name="Outcomes",
+        help_text="Example: An attacker with network adjacency to the Configuration Laptop would be able to gain RCE to the system"
     )
 
     test_result_observation_include_flag = models.BooleanField(

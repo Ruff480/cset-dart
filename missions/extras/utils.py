@@ -316,6 +316,78 @@ def generate_report_or_attachments(mission_id, zip_attachments=False):
         cell = table.cell(row_number, 1)
         get_cleared_paragraph(cell).text = t.test_objective
 
+
+        #
+        # Attribution
+        #
+        row_number += 1
+        cell = get_cleared_paragraph(table.cell(row_number, 1))
+        cell.text = standardize_report_output_field(t.attribution)
+
+        #
+        # Assumptions
+        #
+        row_number += 1
+        cell = get_cleared_paragraph(table.cell(row_number, 1))
+        cell.text = standardize_report_output_field(t.assumptions)
+
+        #
+        # Description
+        #
+        row_number += 1
+        cell = get_cleared_paragraph(table.cell(row_number, 1))
+        cell.text = standardize_report_output_field(t.description)
+
+        #
+        # Details
+        #
+        row_number += 1
+        cell = get_cleared_paragraph(table.cell(row_number, 1))
+        cell.text = standardize_report_output_field(t.details)
+
+        #
+        # Tools Used
+        #
+        row_number += 1
+        cell = get_cleared_paragraph(table.cell(row_number, 1))
+        cell.text = standardize_report_output_field(t.tools_used)
+
+        #
+        # Commands / Syntax
+        #
+        row_number += 1
+        cell = get_cleared_paragraph(table.cell(row_number, 1))
+        cell.text = standardize_report_output_field(t.command_syntax)
+
+        #
+        # Targets
+        #
+        row_number += 1
+        cell = get_cleared_paragraph(table.cell(row_number, 1))
+        cell.text = '\n'.join([str(x) for x in t.target_hosts.all()])
+
+        #
+        # Sources
+        #
+        row_number += 1
+        cell = get_cleared_paragraph(table.cell(row_number, 1))
+        cell.text = '\n'.join([str(x) for x in t.source_hosts.all()])
+
+        #
+        # Mitigations
+        #
+        row_number += 1
+        cell = get_cleared_paragraph(table.cell(row_number, 1))
+        cell.text = standardize_report_output_field(t.mitigation)
+
+        #
+        # Outcomes
+        #
+        row_number += 1
+        cell = get_cleared_paragraph(table.cell(row_number, 1))
+        cell.text = standardize_report_output_field(t.outcomes)
+
+"""
         #
         # Attack Phase / Type
         #
@@ -494,7 +566,7 @@ def generate_report_or_attachments(mission_id, zip_attachments=False):
             logger.debug('Removing Details Row')
             remove_row(table, table.rows[row_number])
             row_number -= 1
-
+"""
         #
         # Supporting Data
         #
