@@ -297,7 +297,7 @@ def generate_report_or_attachments(mission_id, zip_attachments=False):
         get_cleared_paragraph(cell).text = system_classification_verbose
 
         # Classification Marking - Bottom
-        cell = table.cell(16, 1)
+        cell = table.cell(13, 1)
         get_cleared_paragraph(cell).text = system_classification_verbose
 
         # Test Case Number (Table Header Row)
