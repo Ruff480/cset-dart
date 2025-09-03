@@ -374,7 +374,7 @@ def generate_report_or_attachments(mission_id, zip_attachments=False):
         cell.text = '\n'.join([str(x) for x in t.sources.all()])
         
         #
-        # Mitigations
+        # Findings
         #
         row_number += 1
         cell = get_cleared_paragraph(table.cell(row_number, 1))
