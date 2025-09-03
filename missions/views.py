@@ -334,6 +334,7 @@ class CreateMissionTestView(CreateView):
     model = TestDetail
     template_name = 'edit_mission_test.html'
     fields = [
+        'test_objective',
         'attribution',
         'assumptions',
         'description',
@@ -366,6 +367,7 @@ class EditMissionTestView(UpdateView):
     model = TestDetail
     template_name = 'edit_mission_test.html'
     fields = [
+        'test_objective',
         'attribution',
         'assumptions',
         'description',
@@ -1012,3 +1014,4 @@ def color_handler(request,*args, **kwargs):
 
 class AboutTemplateView(TemplateView):
     template_name = "about.html"
+
